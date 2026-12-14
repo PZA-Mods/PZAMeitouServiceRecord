@@ -40,10 +40,13 @@ public sealed class ServiceRecordMod : IMod
         SrLog.Line(SrSta.Install(context.Harmony));
         foreach (var line in SrSaveName.Install(context.Harmony)) SrLog.Line(line);
         context.AddSystem("pza.servicerecord", _ => new SrSystem(), SystemAnchor.End);
+        SrLog.Line(SrAdmin.Install(context, context.Folder));   // 0.1.11: the `sr` admin console command (Meitou 0.25.0+)
+        SrNet.Install(context);   // 0.1.11: the records extra for joined players, through PZAServiceRecord.Net.dll on Meitou 0.27.1+ only
         PZA.MeitouUi.PzaUi.Log = l => SrLog.Line(l);
         foreach (var line in SrKeys.Install(context.Harmony)) SrLog.Line(line);
         SrWindow.Setup();
         PZA.MeitouUi.PzaUi.Install(context);   // the Service Record window, the tiny button, the player's selection (STA lines)
+        PZA.MeitouUi.PzaUi.EachFrame = SrNet.Frame;   // 0.1.11: the joined-game test and its note (multiplayer)
         SrSystem.Active = true;
     }
 

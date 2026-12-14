@@ -6,3 +6,6 @@ meitou.help.squad = 小队：以表格列出你的小队，最佳者在前；动
 meitou.help.archive = 保存的报告：此窗口只显示本次游戏的战斗，但每份报告也会保存到文本文件中，每个帮派一个文件，位于 %LOCALAPPDATA%\\kenshi\\PZAServiceRecord\\reports（每份报告开头注明写入时所用的存档；RE_Kenshi 版本写入同样的文件）。报告编号接着上一份已保存的报告继续。一份报告约 3 KB。在 Meitou 的 Settings > Mods 页面中，Report archive 可关闭此功能，Report archive max MB（50）限制文件夹大小，达到上限后不再写入。
 meitou.help.times = 时间：“1:23”是从读取游戏起经过的时间，按游戏速度计算（暂停的时间不算）；战斗时长和每个人倒下的时刻都用它。旁边括号里是 Kenshi 自己的时钟：“1:23 (07:41)”。每份报告的标题带有战斗发生的日期（Day），开头几行写着“In game: Day 413, 07:40 to 07:52”。近况页两者都显示：“[1:23 | Day 413, 07:41]”。如果 Day 与游戏自己的日期差了一天，请在 Meitou 的 Settings > Mods 页面修改 Game day offset。
 meitou.f.titles = 称号（The Wasteland Remembers）：{1}
+meitou.mp.note = 多人游戏：记录由服务器保存；服务器发送时此窗口会显示（需要 Meitou 0.27.1+），否则在单人游戏中显示。
+meitou.mp.csv = 多人游戏：尚未收到服务器的记录，因此没有导出任何内容。
+meitou.help.admin = 管理员命令（Meitou 控制台）：sr help - 本列表。sr status - 版本、开启或关闭、计数器；多人游戏中为服务器发送的记录。sr show <名字> - 你的某个角色的记录（不写名字：当前选中的角色）。sr export - 击杀 CSV，与击杀页面的按钮相同。以上四个任何人都可运行。仅管理员：sr on / sr off - 在此世界记录，或停止直到重启。sr reset - 显示将清除的内容；sr reset --yes 清除此世界的记录（已写出的报告和存档保留）。sr reload - 重新读取设置文件。管理员指单人游戏、服务器自己的控制台，或其身份在服务器的 pza-admins.txt 中的玩家（Meitou 数据文件夹中的 multiplayer 文件夹；每行一个身份，# 后为注释）；从加入的游戏运行需要 Meitou 0.27.1 或更新版本。每条管理员命令和每次拒绝都会写入服务器日志。

@@ -82,8 +82,8 @@ public static class SrSta
     {
         if (controls.FirstOrDefault(c => c.Name == "AttributesPanel") is not { } panel) return;
         var sel = PZA.MeitouUi.PzaUi.SelectedCharacters();
-        Stats s;
-        lock (SrSystem.Lock) s = (sel.Count > 0 ? SrSystem.Core.Find(SrBridge.Key(sel[0]))?.Clone() : null) ?? new Stats();
+        // 0.1.11: in a joined game the record comes from the server's records extra (SrWindow.StatsOf)
+        Stats s = (sel.Count > 0 ? SrWindow.StatsOf(SrBridge.Key(sel[0])) : null) ?? new Stats();
         var rows = Rows(s, SrSystem.Settings.ShowLines);
         if (rows.Count == 0) return;
 

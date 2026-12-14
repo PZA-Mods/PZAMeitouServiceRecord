@@ -334,6 +334,9 @@ public static class SrText
     public const string S_MEITOU_HELP_ARCHIVE = "meitou.help.archive";
     public const string S_MEITOU_HELP_TIMES = "meitou.help.times";
     public const string S_MEITOU_F_TITLES = "meitou.f.titles";
+    public const string S_MEITOU_MP_NOTE = "meitou.mp.note";
+    public const string S_MEITOU_MP_CSV = "meitou.mp.csv";
+    public const string S_MEITOU_HELP_ADMIN = "meitou.help.admin";
 
     /// <summary>Every key with its English text, in the list's order.</summary>
     public static readonly (string Key, string En)[] Table =
@@ -665,5 +668,8 @@ public static class SrText
         (S_MEITOU_HELP_ARCHIVE, "Kept reports: this window shows the battles of this session only, but every report is also kept in a text file, one per faction, in %LOCALAPPDATA%\\kenshi\\PZAServiceRecord\\reports (each starts with the save it was written in; the RE_Kenshi version writes to the same files). Report numbers carry on from the last kept report. A report is about 3 KB. On Meitou's Settings > Mods page, Report archive turns this off and Report archive max MB (50) caps the folder; at the cap nothing more is written."),
         (S_MEITOU_HELP_TIMES, "Times: \"1:23\" is the time since you loaded the game, at the game's speed (paused time doesn't count); a battle's length and when each person went down use it. Next to it, in brackets, Kenshi's own clock: \"1:23 (07:41)\". Each report's title has the Day it happened, and its first lines say \"In game: Day 413, 07:40 to 07:52\". The Recent page shows both: \"[1:23 | Day 413, 07:41]\". If the Day is one off from the game's own, change Game day offset on Meitou's Settings > Mods page."),
         (S_MEITOU_F_TITLES, "Titles (The Wasteland Remembers): {1}"),
+        (S_MEITOU_MP_NOTE, "Multiplayer: records are kept by the server; this window shows them when the server sends them (needs Meitou 0.27.1+), otherwise in single player."),
+        (S_MEITOU_HELP_ADMIN, "ADMIN COMMANDS (Meitou's console): sr help - this list. sr status - version, on or off, counters; in a multiplayer game the records the server sends. sr show <name> - the record of one of your characters (no name: the selected one). sr export - the kills CSV, as the Kills page's button. Anyone may run these four. Admin only: sr on / sr off - count records in this world, or stop until a restart. sr reset - says what would be cleared; sr reset --yes clears this world's records (written reports and the archive stay). sr reload - read the settings file again. Admin means single player, the server's own console, or a player whose identity is in the server's pza-admins.txt (Meitou's data folder, multiplayer folder; one identity a line, # starts a comment); from a joined game it needs Meitou 0.27.1 or newer. Every admin command and every refusal goes into the server's log."),
+        (S_MEITOU_MP_CSV, "Multiplayer: no records from the server yet, so nothing was exported."),
     ];
 }

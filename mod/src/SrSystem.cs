@@ -45,6 +45,8 @@ public sealed class SrSystem : ICombatHitObserver
     {
         if (!Active) return;
         FollowWorld(world);
+        if (!SrAdmin.WorldOn) return;   // 0.1.11: sr off
+        SrNet.Touch();
         var b = SrBridge.TakeBefore(hit.Victim.Slot, world.Tick);
         var before = b?.Snap ?? default;
         var victimCold = SrBridge.Cold(world, hit.Victim);
@@ -110,6 +112,8 @@ public sealed class SrSystem : ICombatHitObserver
     public static void StealthKO(World world, CharacterId attacker, CharacterId victim)
     {
         FollowWorld(world);
+        if (!SrAdmin.WorldOn) return;
+        SrNet.Touch();
         lock (Lock)
         {
             ulong a = SrBridge.Key(attacker), v = SrBridge.Key(victim);
@@ -162,6 +166,8 @@ public sealed class SrSystem : ICombatHitObserver
             s_now = tick / TicksPerSecond;
             SrReports.NewWorld();
             SrWindow.NewWorld();
+            SrSave.ResetActive = false;
+            SrNet.Touch();
             WorldsFollowed++;
             SrLog.Line($"a new world (new game or load): {records} records of the last one dropped; the saved ones come back with their characters");
         }
@@ -191,6 +197,7 @@ public sealed class SrSystem : ICombatHitObserver
         if (on is not null && s.Empty)
         {
             Core.SetLoaded(key, on);
+            SrNet.Touch();
             Replaced++;
             return;
         }
@@ -206,6 +213,7 @@ public sealed class SrSystem : ICombatHitObserver
     {
         if (!Active) return;
         FollowWorld(world);
+        if (!SrAdmin.WorldOn) return;
         double now = world.Tick / TicksPerSecond;
         if (now > s_now) s_now = now;
         lock (Lock)
@@ -219,6 +227,8 @@ public sealed class SrSystem : ICombatHitObserver
                 PollSlavery(world);
                 SrWindow.TakeSquad(world);   // every 2 s, for the window's pages
             }
+            if (world.Tick % 450 == 0)
+                SrChronicle.PushSquadBios(world, Core);
         }
         LogCounters(false);
     }
@@ -291,6 +301,7 @@ public sealed class SrSystem : ICombatHitObserver
     /// <summary>The core's event callback: one log line per counted event (EventLog), in the plugin's words.</summary>
     public static void OnEvent(string kind, ulong attacker, ulong victim, float value)
     {
+        SrNet.Touch();
         if (s_world is not { } w) return;
         SrReports.OnEvent(w, kind, attacker, victim, value, s_now);   // the plugin: g_aar.onEvent and the Recent page, before the log
         bool corpus = Settings.HitLog && kind != "biggest";

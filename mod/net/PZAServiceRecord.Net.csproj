@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- PZA's Service Record for Meitou: the net shim (author PZA, GPLv3 or later). A second, small assembly built against a Meitou with the
+       networked mod API (ModContext.RegisterSnapshotExtra, ISnapshotExtraCodec, the 0.27.1 nightlies): it registers the records extra and its
+       source. It sits at the mod folder's root (so the multiplayer mod check hashes it) and is NOT listed in meitou.json; the main assembly
+       (built against 0.20.1) loads it only when ModContext has RegisterSnapshotExtra. build.ps1 builds it after the main assembly:
+       -p:MeitouDir=<a Meitou 0.27.1 nightly> -p:MainDll=<the PZAServiceRecord.Meitou.dll just built>. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <DcGameFramework Condition="'$(DcGameFramework)' == '' and $([MSBuild]::VersionLessThan('$(NETCoreSdkVersion)', '11.0'))">true</DcGameFramework>
+    <TargetFramework Condition="'$(DcGameFramework)' == 'true'">net10.0</TargetFramework>
+    <AssemblyName>PZAServiceRecord.Net</AssemblyName>
+    <RootNamespace>PZA.ServiceRecord.Meitou.Net</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Version>0.1.11</Version>
+    <Authors>PZA</Authors>
+    <Company>PZA</Company>
+    <Product>PZA's Service Record for Meitou (net shim)</Product>
+    <Copyright>PZA, GPLv3 or later</Copyright>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=PZAMeitouServiceRecord/mod/net</PathMap>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="MeitouClient"><HintPath>$(MeitouDir)\MeitouClient.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Meitou.Simulation"><HintPath>$(MeitouDir)\Meitou.Simulation.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Meitou.Core"><HintPath>$(MeitouDir)\Meitou.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Meitou.Data"><HintPath>$(MeitouDir)\Meitou.Data.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="PZAServiceRecord.Meitou"><HintPath>$(MainDll)</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(DcGameFramework)' == 'true'">
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <NoStdLib>true</NoStdLib>
+    <NoCompilerStandardLib>true</NoCompilerStandardLib>
+    <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(DcGameFramework)' == 'true'">
+    <GameFramework Include="$(MeitouDir)\System*.dll;$(MeitouDir)\mscorlib.dll;$(MeitouDir)\netstandard.dll" Exclude="$(MeitouDir)\*Native*.dll" />
+    <Reference Include="@(GameFramework)"><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <Target Name="CheckNetInputs" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(MeitouDir)\MeitouClient.dll')" Text="MeitouClient.dll not found in MeitouDir='$(MeitouDir)' (a Meitou 0.27.1 nightly or newer)" />
+    <Error Condition="!Exists('$(MainDll)')" Text="MainDll='$(MainDll)' not found: build the main assembly first (build.ps1 does)" />
+  </Target>
+</Project>

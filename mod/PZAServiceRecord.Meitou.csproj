@@ -15,7 +15,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <Version>0.1.10</Version>
+    <Version>0.1.11</Version>
     
     <Authors>PZA</Authors>
     <Company>PZA</Company>
@@ -56,8 +56,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="tools\**;out\**" />
-    <None Remove="tools\**;out\**" />
+    <Compile Remove="tools\**;out\**;net\**" />
+    <None Remove="tools\**;out\**;net\**" />
     <None Include="meitou.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- PZA's Meitou UI: the shared window library, compiled into this mod from source -->
     <Compile Include="..\..\PZAMeitouUi\src\*.cs" Link="PzaMeitouUi\%(Filename)%(Extension)" />

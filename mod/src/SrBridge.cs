@@ -293,6 +293,7 @@ public static class SrBridge
             Interlocked.Increment(ref SrSave.CommandsWritten);
         }
         var s = SrSave.Of(stats);
+        if (s is null && SrSave.ResetActive && sc.Stats is { } reset) SrSave.StripRecordKeys(reset.Floats, reset.Strings);   // 0.1.11: sr reset --yes
         if (s is null || s.Empty) { Interlocked.Increment(ref SrSave.SavesSkippedEmpty); return; }
         if (sc.Stats is not { } rec) { Interlocked.Increment(ref SrSave.SaveNoRecord); return; }
         SrSave.Write(rec.Floats, rec.Strings, s);

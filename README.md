@@ -1,6 +1,6 @@
 # PZA's Service Record for Meitou
 
-> **Version 0.1.10** (beta: unit-type kill ledger with a bar graph, Fighter Top Kills, Export CSV) · loads on Meitou 0.20.1 and newer (no upper cap) · checked on 0.20.1, 0.24.2 and the 0.24.3 nightly · windows on
+> **Version 0.1.11** (beta: multiplayer pass and `sr` admin console commands; 0.1.10: unit-type kill ledger with a bar graph, Fighter Top Kills, Export CSV) · loads on Meitou 0.20.1 and newer (no upper cap) · checked on 0.20.1, 0.24.2 and the 0.24.3 nightly · windows on
 > [PZA's Meitou UI](https://github.com/Meitou-Modding-Ecosystem/PZAMeitouUi) · English, Russian, Chinese, Japanese (the battle reports are
 > English for now) · GPLv3 or later · by PZA
 

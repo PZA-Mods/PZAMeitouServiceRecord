@@ -97,6 +97,21 @@ public static class SrWindow
 
     #region State
 
+    /// <summary>The squad the pages show (0.1.11): the tick's list in a game of this machine's own; in a joined game the server's records
+    /// (its snapshot extra) of the player's own faction.</summary>
+    static List<Person> Squad() => SrNet.Joined ? SrNet.ReplicaSquad() : s_squad;
+
+    /// <summary>The squad the window shows now (the `sr` console command).</summary>
+    public static List<Person> CurrentSquad() => Squad();
+
+    /// <summary>A character's record (a copy): the core's here, the server's view in a joined game (0.1.11). Null when it has none.</summary>
+    public static Stats? StatsOf(ulong key)
+    {
+        if (key == 0) return null;
+        if (SrNet.Joined) return SrNet.ReplicaStats(key);
+        lock (SrSystem.Lock) return SrSystem.Core.Find(key)?.Clone();
+    }
+
     static ulong s_fighter;
     static int s_reportIdx = -1;
     static bool s_klFighter;
@@ -328,16 +343,18 @@ public static class SrWindow
 
     static void BuildTexts()
     {
-        var squad = s_squad;
+        var squad = Squad();
         var rows = squad.Select(p => new SrPages.Row { Name = p.Name, S = p.S, Animal = p.Animal, Post = p.Post }).ToList();
-        s_fighterLines = Wrap(FighterText(squad), "lbFighter", FighterListW);
-        s_squadLines = Wrap(SrPages.SquadText(rows, SrSystem.Settings.SortBy, 300), "lbSquad", 0.96);
+        // 0.1.11: in a joined game the records live on the server; every page says so on its first line
+        string mp = SrNet.Joined ? SrStr.Colour(T(S_MEITOU_MP_NOTE)) + "\n\n" : "";
+        s_fighterLines = Wrap(mp + FighterText(squad), "lbFighter", FighterListW);
+        s_squadLines = Wrap(mp + SrPages.SquadText(rows, SrSystem.Settings.SortBy, 300), "lbSquad", 0.96);
         lock (SrSystem.Lock)
         {
-            s_recentLines = Wrap(SrPages.RecentText([.. SrReports.Ring]), "lbRecent", 0.96);
-            s_reportLines = Wrap(ReportText(), "lbReport", 0.96);
+            s_recentLines = Wrap(mp + SrPages.RecentText([.. SrReports.Ring]), "lbRecent", 0.96);
+            s_reportLines = Wrap(mp + ReportText(), "lbReport", 0.96);
         }
-        s_killsLines = Wrap(KillsPageText(squad, rows), "lbKills", 0.96);
+        s_killsLines = Wrap(mp + KillsPageText(squad, rows), "lbKills", 0.96);
         s_helpLines = Wrap(HelpText(), "lbHelp", 0.96);   // every build: wrapped again once the list's real width is known
     }
 
@@ -345,8 +362,7 @@ public static class SrWindow
     {
         if (!s_klFighter) return SrPages.KillsText(rows, false, "", null, s_klStatus);
         var me = squad.FirstOrDefault(p => p.Key == s_fighter);
-        Stats? st;
-        lock (SrSystem.Lock) st = SrSystem.Core.Find(s_fighter)?.Clone();
+        Stats? st = StatsOf(s_fighter);
         var shown = s_shown is { } x && x.Key == s_fighter ? x : null;
         string name = me?.Name ?? shown?.Name ?? "";
         return SrPages.KillsText(rows, true, name, st, s_klStatus);
@@ -358,7 +374,7 @@ public static class SrWindow
         // the user, 2026-11-17: help still spoke of the RE_Kenshi plugin. Chain of command and language are Meitou's own here (meitou.help.*).
         // 0.1.4: Fighter, Squad, kept reports and times too (they named the plugin's STA screen, its Sort button and PZAServiceRecord.ini)
         string[] parts = [S_HELP_INTRO, S_MEITOU_HELP_FIGHTER, S_HELP_CHART, S_HELP_RANKS, S_MEITOU_HELP_SQUAD, S_HELP_KILLS, S_MEITOU_HELP_COMMAND, S_HELP_RECENT,
-            S_HELP_REPORTS, S_MEITOU_HELP_ARCHIVE, S_MEITOU_HELP_TIMES, S_HELP_NAMES, S_HELP_COLOURS, S_HELP_CREDIT, S_HELP_KEYS, S_MEITOU_HELP_LANGUAGE];
+            S_HELP_REPORTS, S_MEITOU_HELP_ARCHIVE, S_MEITOU_HELP_TIMES, S_MEITOU_HELP_ADMIN, S_HELP_NAMES, S_HELP_COLOURS, S_HELP_CREDIT, S_HELP_KEYS, S_MEITOU_HELP_LANGUAGE];
         return SrStr.Colour(string.Join("\n\n", parts.Select(T)));
     }
 
@@ -379,8 +395,7 @@ public static class SrWindow
         if (s_fighter == 0 && sta != 0) s_fighter = sta;
         if (s_fighter == 0 && squad.Count > 0) s_fighter = squad[0].Key;
         var me = squad.FirstOrDefault(p => p.Key == s_fighter);
-        Stats? st;
-        lock (SrSystem.Lock) st = SrSystem.Core.Find(s_fighter)?.Clone();
+        Stats? st = StatsOf(s_fighter);
         s_radarOn = false;
         if (s_fighter == 0) return T(S_F_NO_FIGHTER);
         var shown = s_shown is { } x && x.Key == s_fighter ? x : null;   // 0.1.4: a character with no record yet has its name too
@@ -527,9 +542,20 @@ public static class SrWindow
         s_dirty = true;
     }
 
-    static void ExportKillsCsv()
+    static void ExportKillsCsv() => ExportKills();
+
+    /// <summary>The Kills page's Export CSV (and `sr export`): the status line it leaves.</summary>
+    public static string ExportKills()
     {
-        var rows = s_squad.Select(p => new SrPages.Row { Name = p.Name, S = p.S, Animal = p.Animal, Post = p.Post }).ToList();
+        var rows = Squad().Select(p => new SrPages.Row { Name = p.Name, S = p.S, Animal = p.Animal, Post = p.Post }).ToList();
+        if (rows.Count == 0 && SrNet.Joined)
+        {
+            // 0.1.11: a joined game has no records of its own; say so instead of writing an empty file
+            s_klStatus = T(S_MEITOU_MP_CSV);
+            SrLog.Line("kills CSV not exported: a joined game, no records from the server");
+            s_dirty = true;
+            return s_klStatus;
+        }
         string faction;
         lock (SrSystem.Lock) faction = SrReports.Aar.Side;
         string csv = SrPages.KillsCsv(rows);
@@ -543,11 +569,13 @@ public static class SrWindow
             s_klStatus = T(S_KL_EXPORT_FAIL);
             SrLog.Line("kills CSV export failed");
         }
+        s_dirty = true;
+        return s_klStatus;
     }
 
     static void Step(int d)
     {
-        var ids = s_squad.Select(p => p.Key).ToList();
+        var ids = Squad().Select(p => p.Key).ToList();
         if (ids.Count == 0) return;
         int at = ids.IndexOf(s_fighter);
         int n = ids.Count;

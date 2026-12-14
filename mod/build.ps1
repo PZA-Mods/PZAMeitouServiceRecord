@@ -7,6 +7,9 @@
 #   .\build.ps1 -Fuzz      also run the fuzz harness (tests\fuzz); -Check runs it too (2026-11-18)
 #   -Seeds <n>             how many traces (default 12, 4000 events each, the last third with hostile readings)
 #   -MeitouDir <dir>       the unpacked Meitou release (default: MeitouDir in mod\local.props, git-ignored)
+#   -NetMeitouDir <dir>    the Meitou the net shim PZAServiceRecord.Net.dll is built against (0.1.11; default: NetMeitouDir in
+#                          mod\local.props, an unpacked Meitou 0.27.1-nightly.20261213.3 or newer). The shim holds the multiplayer records extra; it needs
+#                          the networked mod API (RegisterSnapshotExtra), which 0.27.0 and older lack, and the main assembly loads it only there.
 #   -RunOn <dir>           run the -Check on ANOTHER Meitou release's runtime and assemblies, with the mod still built against -MeitouDir
 #                          (0.20.1, what ships): a 0.20.1 build on 0.21 / 0.22 is how players run it (2026-11-19: Meitou 0.21 changed
 #                          UiListItem's constructor and every 0.20.1-built PZA window list threw there; a same-version check never saw it)
@@ -17,6 +20,7 @@ param(
     [switch]$Fuzz,
     [int]$Seeds = 12,
     [string]$MeitouDir = "",
+    [string]$NetMeitouDir = "",
     [string]$RunOn = ""
 )
 $ErrorActionPreference = "Stop"
@@ -36,6 +40,19 @@ $stage = Join-Path $here "out\PZAServiceRecord"
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force $stage | Out-Null
 Copy-Item (Join-Path $bin.FullName "PZAServiceRecord.Meitou.dll") $stage -Force
+# 0.1.11: the net shim (multiplayer records extra), built against a Meitou with the networked mod API and referencing the DLL just staged.
+# It goes to the folder's root beside the main DLL and is not listed in meitou.json.
+if ($NetMeitouDir -eq "" -and (Test-Path $localProps)) { $NetMeitouDir = ([xml](Get-Content $localProps -Raw)).Project.PropertyGroup.NetMeitouDir }
+if (-not $NetMeitouDir -or -not (Test-Path (Join-Path $NetMeitouDir "MeitouClient.dll"))) {
+    throw "the net shim needs an unpacked Meitou 0.27.1 nightly or newer: pass -NetMeitouDir <dir with MeitouClient.dll>, or set NetMeitouDir in mod\local.props"
+}
+$NetMeitouDir = [System.IO.Path]::GetFullPath($NetMeitouDir)
+$mainDll = Join-Path $stage "PZAServiceRecord.Meitou.dll"
+& dotnet build (Join-Path $here "net\PZAServiceRecord.Net.csproj") -c Release -nologo "-p:MeitouDir=$NetMeitouDir" "-p:MainDll=$mainDll"
+if ($LASTEXITCODE -ne 0) { throw "net shim build failed ($LASTEXITCODE)" }
+$netBin = (Get-ChildItem (Join-Path $here "net\bin\Release") -Recurse -Filter "PZAServiceRecord.Net.dll" | Sort-Object LastWriteTime -Descending | Select-Object -First 1).Directory
+Copy-Item (Join-Path $netBin.FullName "PZAServiceRecord.Net.dll") $stage -Force
+Write-Host "net shim built against $NetMeitouDir"
 Copy-Item (Join-Path $here "meitou.json") $stage -Force
 # the Meitou version's own lines (lang\meitou.<code>.txt); the shared lang\<code>.txt are the RE_Kenshi plugin's, already in its folder
 New-Item -ItemType Directory -Force (Join-Path $stage "lang") | Out-Null
@@ -90,6 +107,8 @@ if ($Check) {
     if ($LASTEXITCODE -ne 0) { throw "check tool build failed ($LASTEXITCODE)" }
     Copy-Item (Join-Path $here "out\checkbin\check.dll") $rt -Force
     Copy-Item $stagedDll $rt -Force
+    # 0.1.11: the net shim beside it, as in the mod folder (the check proves it is loaded only where the networked API exists)
+    Copy-Item (Join-Path $stage "PZAServiceRecord.Net.dll") $rt -Force
     $cfg = '{ "runtimeOptions": { "tfm": "net11.0", "includedFrameworks": [ { "name": "Microsoft.NETCore.App", "version": "11.0.0" } ] } }'
     Set-Content -Path (Join-Path $rt "check.runtimeconfig.json") -Value $cfg -Encoding ascii
     Push-Location $rt

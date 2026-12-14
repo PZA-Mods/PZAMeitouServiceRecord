@@ -33,6 +33,29 @@ public static class SrSave
         lock (s_lock) s_records.AddOrUpdate(stats, record);
     }
 
+    /// <summary>`sr reset --yes` (0.1.11): every record hung on a character goes; until the next world, a save writes no record keys for a
+    /// character without one (its saved keys are taken out, so the reset holds after a save and a load). The chain-of-command keys and
+    /// pza_kc_imported stay (Kill Counter's numbers are not imported again).</summary>
+    public static void ResetRecords()
+    {
+        lock (s_lock) s_records.Clear();
+        ResetActive = true;
+    }
+
+    /// <summary>A reset happened in this world (cleared when a new world starts).</summary>
+    public static volatile bool ResetActive;
+
+    static readonly HashSet<string> s_keepKeys = new(StringComparer.Ordinal) { "pza_post", "pza_form", "pza_sup", "pza_hid", "pza_kc_imported" };
+
+    /// <summary>After a reset: the record keys out of a character's STATS record (the save reuses a loaded character's record).</summary>
+    public static int StripRecordKeys(IDictionary<string, float> f, IDictionary<string, string> str)
+    {
+        int n = 0;
+        foreach (var k in f.Keys.Where(k => k.StartsWith("pza_", StringComparison.Ordinal) && !s_keepKeys.Contains(k)).ToList()) { f.Remove(k); n++; }
+        foreach (var k in str.Keys.Where(k => k.StartsWith("pza_", StringComparison.Ordinal) && !s_keepKeys.Contains(k)).ToList()) { str.Remove(k); n++; }
+        return n;
+    }
+
     #region The chain of command keys (the plugin's Military Manager: pza_post, pza_form, pza_sup, pza_hid)
 
     /// <summary>A character's chain-of-command keys exactly as a save had them (the RE_Kenshi plugin's v0.8.0 Military Manager writes them). The
