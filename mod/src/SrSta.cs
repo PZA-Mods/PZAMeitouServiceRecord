@@ -7,6 +7,8 @@ using System.Globalization;
 using System.Numerics;
 using HarmonyLib;
 using Meitou.Data.Ui;
+using Meitou.Modding;
+using Meitou.Simulation;
 using T = PZA.ServiceRecord.Meitou.SrText;
 
 namespace PZA.ServiceRecord.Meitou;
@@ -15,6 +17,25 @@ public static class SrSta
 {
     public static PZA.MeitouUi.PzaStrings Text = new(SrText.Table);
     static int s_faults;
+
+    /// <summary>0.33.0+ (PR #2701): registers through the public ModContext.AddStatsContent hook; falls back to Harmony on older Meitou.</summary>
+    public static string Install(ModContext context)
+    {
+        try
+        {
+            var add = context.GetType().GetMethod("AddStatsContent", [typeof(Action<CharacterId, List<UiControl>>)]);
+            if (add is not null)
+            {
+                add.Invoke(context, [new Action<CharacterId, List<UiControl>>(OnStatsContent)]);
+                return "registered ModContext.AddStatsContent (public 0.33.0+ STA lines hook)";
+            }
+        }
+        catch (Exception e)
+        {
+            SrLog.Line($"AddStatsContent bind failed ({e.GetType().Name}: {e.Message}); falling back to Harmony");
+        }
+        return Install(context.Harmony);
+    }
 
     public static string Install(Harmony h)
     {
@@ -32,12 +53,26 @@ public static class SrSta
         return "patched StatsWindow.AddStatsContent (postfix: STA lines)";
     }
 
+    static void OnStatsContent(CharacterId id, List<UiControl> controls)
+    {
+        if (!SrSystem.Active || SrSystem.Settings.ShowLines <= 0 || s_faults >= 3) return;
+        try
+        {
+            Add(controls, id);
+        }
+        catch (Exception e)
+        {
+            if (++s_faults >= 3) SrLog.Line("STA panel lines switched OFF for this session after 3 faults (" + e.Message + ")");
+            else SrLog.Line($"STA panel lines: fault {s_faults} updating the stats window (ignored): {e.Message}");
+        }
+    }
+
     static void Postfix(List<UiControl> controls)
     {
         if (!SrSystem.Active || SrSystem.Settings.ShowLines <= 0 || s_faults >= 3) return;
         try
         {
-            Add(controls);
+            Add(controls, null);
         }
         catch (Exception e)
         {
@@ -78,12 +113,17 @@ public static class SrSta
         return r;
     }
 
-    static void Add(List<UiControl> controls)
+    static void Add(List<UiControl> controls, CharacterId? who)
     {
         if (controls.FirstOrDefault(c => c.Name == "AttributesPanel") is not { } panel) return;
-        var sel = PZA.MeitouUi.PzaUi.SelectedCharacters();
+        CharacterId? target = who;
+        if (target is null)
+        {
+            var sel = PZA.MeitouUi.PzaUi.SelectedCharacters();
+            if (sel.Count > 0) target = sel[0];
+        }
         // 0.1.11: in a joined game the record comes from the server's records extra (SrWindow.StatsOf)
-        Stats s = (sel.Count > 0 ? SrWindow.StatsOf(SrBridge.Key(sel[0])) : null) ?? new Stats();
+        Stats s = (target is { } cid ? SrWindow.StatsOf(SrBridge.Key(cid)) : null) ?? new Stats();
         var rows = Rows(s, SrSystem.Settings.ShowLines);
         if (rows.Count == 0) return;
 
