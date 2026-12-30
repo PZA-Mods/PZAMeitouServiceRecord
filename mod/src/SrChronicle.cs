@@ -64,7 +64,7 @@ internal static class SrChronicle
 
     private static bool EnsureBound()
     {
-        if (s_probed && s_api != null) return true;
+        if (s_probed) return s_recordFighter != null;
         s_probed = true;
         foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
         {

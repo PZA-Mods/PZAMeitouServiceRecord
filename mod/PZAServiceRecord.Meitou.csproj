@@ -15,7 +15,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <Version>0.1.11</Version>
+    <Version>0.1.13</Version>
     
     <Authors>PZA</Authors>
     <Company>PZA</Company>

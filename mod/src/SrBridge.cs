@@ -233,11 +233,20 @@ public static class SrBridge
                     if (s_turretManning.GetValue(__instance) is { } tm)
                         turret = s_manning.Invoke(tm, [world, shooter, sc]) is not null;
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    if (!s_turretFaultLogged)
+                    {
+                        s_turretFaultLogged = true;
+                        SrLog.Sink?.Invoke("PZA's Service Record: SrBridge.BoltHitPrefix turret probe failed: " + ex.GetType().Name + ": " + ex.Message);
+                    }
+                }
             }
         }
         Bracket(world, shooter, v, turret);
     }
+
+    static bool s_turretFaultLogged;
 
     static void ExecutePrefix(World world, int a, int d) => Bracket(world, a, d);
 
